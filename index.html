@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blackjack</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0b713d;
+        color: white;
+        text-align: center;
+    }
+    h1 { margin-top: 20px; }
+    .game-area {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 30px;
+    }
+    .hand {
+        padding: 20px;
+        background: rgba(0,0,0,0.2);
+        border-radius: 10px;
+        width: 40%;
+    }
+    .cards {
+        min-height: 80px;
+        margin-bottom: 10px;
+    }
+    .card {
+        display: inline-block;
+        background: white;
+        color: black;
+        padding: 10px 15px;
+        border-radius: 5px;
+        margin: 5px;
+        font-weight: bold;
+        font-size: 20px;
+    }
+    .hidden-card {
+        background: #444;
+        color: #444;
+        border: 2px solid #222;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 18px;
+        margin: 10px;
+        border: none;
+        background: #ffffff;
+        color: #0b713d;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    button:hover {
+        background: #dddddd;
+    }
+    #message {
+        margin-top: 20px;
+        font-size: 24px;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<h1>Blackjack</h1>
+
+<div class="game-area">
+    <div class="hand">
+        <h2>Your Hand</h2>
+        <div id="player-cards" class="cards"></div>
+        <div id="player-total"></div>
+    </div>
+
+    <div class="hand">
+        <h2>Dealer's Hand</h2>
+        <div id="dealer-cards" class="cards"></div>
+        <div id="dealer-total"></div>
+    </div>
+</div>
+
+<div>
+    <button onclick="hit()">Hit</button>
+    <button onclick="stand()">Stand</button>
+    <button onclick="newGame()">New Game</button>
+</div>
+
+<div id="message"></div>
+
+<script>
+// ---------------------------
+// Blackjack game logic
+// ---------------------------
+
+let deck = [];
+let playerHand = [];
+let dealerHand = [];
+let dealerHidden = true;
+
+function createDeck() {
+    const suits = ["♠", "♥", "♦", "♣"];
+    const values = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+    deck = [];
+
+    for (let suit of suits) {
+        for (let value of values) {
+            deck.push({ value, suit });
+        }
+    }
+
+    deck = deck.sort(() => Math.random() - 0.5);
+}
+
+function getCardValue(card) {
+    if (card.value === "A") return 11;
+    if (["J","Q","K"].includes(card.value)) return 10;
+    return parseInt(card.value);
+}
+
+function calculateHand(hand) {
+    let total = 0;
+    let aces = 0;
+
+    for (let card of hand) {
+        total += getCardValue(card);
+        if (card.value === "A") aces++;
+    }
+
+    while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+    }
+
+    return total;
+}
+
+function render() {
+    // Player cards
+    document.getElementById("player-cards").innerHTML =
+        playerHand.map(c => `<div class="card">${c.value}${c.suit}</div>`).join("");
+
+    document.getElementById("player-total").innerText =
+        "Total: " + calculateHand(playerHand);
+
+    // Dealer cards
+    let dealerHTML = "";
+
+    if (dealerHidden) {
+        // First card visible
+        dealerHTML += `<div class="card">${dealerHand[0].value}${dealerHand[0].suit}</div>`;
+        // Second card hidden
+        dealerHTML += `<div class="card hidden-card">???</div>`;
+        document.getElementById("dealer-total").innerText = "Total: ?";
+    } else {
+        dealerHTML = dealerHand
+            .map(c => `<div class="card">${c.value}${c.suit}</div>`)
+            .join("");
+        document.getElementById("dealer-total").innerText =
+            "Total: " + calculateHand(dealerHand);
+    }
+
+    document.getElementById("dealer-cards").innerHTML = dealerHTML;
+}
+
+function newGame() {
+    createDeck();
+    playerHand = [deck.pop(), deck.pop()];
+    dealerHand = [deck.pop(), deck.pop()];
+    dealerHidden = true;
+    document.getElementById("message").innerText = "";
+    render();
+}
+
+function hit() {
+    if (!dealerHidden) return;
+    playerHand.push(deck.pop());
+    render();
+
+    if (calculateHand(playerHand) > 21) {
+        dealerHidden = false;
+        render();
+        document.getElementById("message").innerText = "You Busted!";
+    }
+}
+
+function stand() {
+    dealerHidden = false;
+    render();
+
+    while (calculateHand(dealerHand) < 17) {
+        dealerHand.push(deck.pop());
+    }
+
+    render();
+
+    const playerTotal = calculateHand(playerHand);
+    const dealerTotal = calculateHand(dealerHand);
+
+    if (dealerTotal > 21) {
+        document.getElementById("message").innerText = "Dealer Busts! You Win!";
+    } else if (playerTotal > dealerTotal) {
+        document.getElementById("message").innerText = "You Win!";
+    } else if (playerTotal < dealerTotal) {
+        document.getElementById("message").innerText = "Dealer Wins!";
+    } else {
+        document.getElementById("message").innerText = "Push (Tie)";
+    }
+}
+
+window.onload = newGame;
+</script>
+
+</body>
+</html>
